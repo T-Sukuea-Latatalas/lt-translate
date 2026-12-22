@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ラタタラ語 AI翻訳ツール</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #3b5bdb;
+      --primary-hover: #364fc7;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --note-bg: #fff9db;
+      --note-border: #fcc419;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px 16px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 90px;
+      padding: 12px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .result-box {
+      min-height: 64px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 1.15rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chip {
+      background: #eef2ff;
+      color: var(--primary);
+      border: 1px solid #dbe4ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover {
+      background: #dbe4ff;
+    }
+    .notes {
+      background: var(--note-bg);
+      border-left: 4px solid var(--note-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .notes ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ラタタラ語 AI翻訳（latatalot）</h1>
+      <p class="subtitle">外部API不使用・ブラウザ内で動作する自作ニューラル翻訳モデル</p>
+    </header>
+
+    <div class="card">
+      <label for="ja-input">日本語を入力</label>
+      <textarea id="ja-input" placeholder="例：私はりんごを食べた。"></textarea>
+
+      <div class="examples">
+        <span class="chip" onclick="setExample('私はりんごを食べている。')">私はりんごを食べている。</span>
+        <span class="chip" onclick="setExample('王は私を歓迎した。')">王は私を歓迎した。</span>
+        <span class="chip" onclick="setExample('私の配偶者はりんごを毎日食べる。')">私の配偶者はりんごを毎日食べる。</span>
+        <span class="chip" onclick="setExample('この喜劇は面白い。')">この喜劇は面白い。</span>
+      </div>
+
+      <div class="controls">
+        <span id="status" class="status">AIモデルを読み込み中...</span>
+        <button id="translate-btn" disabled>翻訳する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>ラタタラ語（翻訳結果）</label>
+      <div id="la-output" class="result-box">ここに翻訳結果が表示されます</div>
+      <div id="nuance-notes" class="notes"></div>
+    </div>
+  </div>
+
+  <script>
+    // ONNX Runtime Web の設定（GitHub Pagesで安定動作させるためシングルスレッドWASMを使用）
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+
+    const BOS_ID = 1;
+    const EOS_ID = 2;
+    const UNK_ID = 3;
+
+    let vocab = null;
+    let encSession = null;
+    let decSession = null;
+
+    const statusEl = document.getElementById("status");
+    const btnEl = document.getElementById("translate-btn");
+    const inputEl = document.getElementById("ja-input");
+    const outputEl = document.getElementById("la-output");
+    const notesEl = document.getElementById("nuance-notes");
+
+    // 複雑な定義の単語に関するニュアンスガイド
+    const NUANCE_RULES = [
+      { keys: ["飲", "食", "汁"], text: "<b>guf vs king</b>：<code>guf</code>は純粋な液体のみ（氷入りジュースも可）。みそ汁など固形物を含むものは <code>king</code> を使います。" },
+      { keys: ["暖", "温", "暑", "高"], text: "<b>belel vs heiz</b>：気温が高い場合は <code>belel</code>、物などが暖かい場合は <code>heiz</code>（気温には不可）。" },
+      { keys: ["冷", "寒", "低"], text: "<b>dalo vs kink</b>：気温が低い場合は <code>dalo</code>、物などが冷たい場合は <code>kink</code>（気温には不可）。" },
+      { keys: ["面白"], text: "<b>muis vs gelia</b>：芸術作品（小説・映画）には <code>muis</code>、お笑い・喜劇には <code>gelia</code> を使います。" },
+      { keys: ["薬", "服用", "乱用"], text: "<b>dab vs gank</b>：合法的な服用は <code>dab</code>、違法な使用や違法薬物は <code>gank</code> を使います。" },
+      { keys: ["川"], text: "<b>川の区別</b>：綺麗な川は <code>lebol</code> です（汚い川は別語）。" }
+    ];
+
+    function updateNuanceNotes(text) {
+      const matched = NUANCE_RULES.filter(r => r.keys.some(k => text.includes(k)));
+      if (matched.length === 0) {
+        notesEl.style.display = "none";
+        notesEl.innerHTML = "";
+        return;
+      }
+      notesEl.style.display = "block";
+      notesEl.innerHTML = "<strong>💡 ラタタラ語のニュアンスメモ：</strong><ul>" +
+        matched.map(m => `<li>${m.text}</li>`).join("") + "</ul>";
+    }
+
+    function setExample(text) {
+      inputEl.value = text;
+      if (!btnEl.disabled) runTranslate();
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("./vocab.json");
+        vocab = await res.json();
+        const opt = { executionProviders: ["wasm"] };
+        [encSession, decSession] = await Promise.all([
+          ort.InferenceSession.create("./encoder.onnx", opt),
+          ort.InferenceSession.create("./decoder.onnx", opt)
+        ]);
+        statusEl.textContent = "✅ 準備完了（ブラウザ内で直接推論します）";
+        btnEl.disabled = false;
+      } catch (e) {
+        console.error(e);
+        statusEl.textContent = "❌ モデル読み込み失敗（ローカル直開きではなくWebサーバー/GitHub Pages上で開いてください）";
+      }
+    }
+
+    async function runTranslate() {
+      const rawText = inputEl.value.trim();
+      if (!rawText) return;
+
+      updateNuanceNotes(rawText);
+      btnEl.disabled = true;
+      statusEl.textContent = "翻訳中...";
+
+      try {
+        const t0 = performance.now();
+        // Pythonと同じく文字単位でID化（最大120文字）
+        const chars = Array.from(rawText).slice(0, 120);
+        const srcIds = chars.map(ch => (ch in vocab.src_vocab ? vocab.src_vocab[ch] : UNK_ID));
+        const srcLen = srcIds.length;
+
+        const srcTensor = new ort.Tensor("int64", BigInt64Array.from(srcIds.map(BigInt)), [1, srcLen]);
+        const srcMaskTensor = new ort.Tensor("bool", new Uint8Array(srcLen).fill(1), [1, 1, 1, srcLen]);
+
+        const encOut = await encSession.run({ src: srcTensor, src_mask: srcMaskTensor });
+        const memoryTensor = encOut.memory;
+
+        const ys = [BOS_ID];
+        const vocabSize = Object.keys(vocab.tgt_vocab).length;
+
+        for (let step = 0; step < 80; step++) {
+          const T = ys.length;
+          const tgtTensor = new ort.Tensor("int64", BigInt64Array.from(ys.map(BigInt)), [1, T]);
+          const tgtMaskData = new Uint8Array(T * T);
+          for (let r = 0; r < T; r++) {
+            for (let c = 0; c <= r; c++) {
+              tgtMaskData[r * T + c] = 1;
+            }
+          }
+          const tgtMaskTensor = new ort.Tensor("bool", tgtMaskData, [1, 1, T, T]);
+
+          const decOut = await decSession.run({
+            tgt: tgtTensor,
+            memory: memoryTensor,
+            src_mask: srcMaskTensor,
+            tgt_mask: tgtMaskTensor
+          });
+
+          const logits = decOut.logits.data;
+          const offset = (T - 1) * vocabSize;
+          let bestId = 0;
+          let bestVal = -Infinity;
+          for (let v = 0; v < vocabSize; v++) {
+            if (logits[offset + v] > bestVal) {
+              bestVal = logits[offset + v];
+              bestId = v;
+            }
+          }
+          if (bestId === EOS_ID) break;
+          ys.push(bestId);
+        }
+
+        const translated = ys.slice(1).map(id => vocab.tgt_itos[String(id)] ?? "").join("");
+        outputEl.textContent = translated || "(出力が空でした)";
+        const ms = Math.round(performance.now() - t0);
+        statusEl.textContent = `✅ 翻訳完了（${ms} ms）`;
+      } catch (e) {
+        console.error(e);
+        statusEl.textContent = "❌ 翻訳中にエラーが発生しました";
+      } finally {
+        btnEl.disabled = false;
+      }
+    }
+
+    btnEl.addEventListener("click", runTranslate);
+    init();
+  </script>
+</body>
+</html>
