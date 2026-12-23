@@ -11,6 +11,10 @@
       --card: #ffffff;
       --primary: #3b5bdb;
       --primary-hover: #364fc7;
+      --good: #2b8a3e;
+      --good-bg: #ebfbee;
+      --bad: #c92a2a;
+      --bad-bg: #fff5f5;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -25,23 +29,10 @@
       padding: 24px 16px;
       line-height: 1.6;
     }
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-    }
-    header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-    h1 {
-      font-size: 1.6rem;
-      margin: 0 0 6px;
-    }
-    .subtitle {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin: 0;
-    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; }
+    .subtitle { font-size: 0.9rem; color: var(--muted); margin: 0; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -50,56 +41,40 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.04);
       margin-bottom: 16px;
     }
-    label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 8px;
-      font-size: 0.95rem;
-    }
-    textarea {
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    textarea, input[type="text"] {
       width: 100%;
       box-sizing: border-box;
-      min-height: 90px;
       padding: 12px;
       font-size: 1rem;
       border: 1px solid var(--border);
       border-radius: 8px;
-      resize: vertical;
       font-family: inherit;
     }
-    textarea:focus {
+    textarea { min-height: 90px; resize: vertical; }
+    textarea:focus, input[type="text"]:focus {
       outline: 2px solid var(--primary);
       border-color: transparent;
     }
-    .controls {
+    .status-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 12px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 10px 22px;
-      border-radius: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-    button:disabled {
-      background: #94a3b8;
-      cursor: not-allowed;
-    }
-    .status {
+      margin-top: 10px;
       font-size: 0.85rem;
       color: var(--muted);
     }
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: #eef2ff;
+      color: var(--primary);
+      border: 1px solid #dbe4ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover { background: #dbe4ff; }
     .result-box {
       min-height: 64px;
       background: #f8fafc;
@@ -110,24 +85,6 @@
       font-weight: 500;
       word-break: break-word;
     }
-    .examples {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .chip {
-      background: #eef2ff;
-      color: var(--primary);
-      border: 1px solid #dbe4ff;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .chip:hover {
-      background: #dbe4ff;
-    }
     .notes {
       background: var(--note-bg);
       border-left: 4px solid var(--note-border);
@@ -137,22 +94,113 @@
       font-size: 0.88rem;
       display: none;
     }
-    .notes ul {
-      margin: 6px 0 0;
-      padding-left: 18px;
+    .notes ul { margin: 6px 0 0; padding-left: 18px; }
+
+    /* 評価エリア */
+    .eval-area {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: none;
     }
+    .eval-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .eval-label { font-size: 0.9rem; color: var(--muted); margin-right: 4px; }
+    .btn-eval {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-good { color: var(--good); border-color: #b2f2bb; background: var(--good-bg); }
+    .btn-good:hover { background: #d3f9d8; }
+    .btn-bad { color: var(--bad); border-color: #ffc9c9; background: var(--bad-bg); }
+    .btn-bad:hover { background: #ffe3e3; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sub {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .correction-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: #fff5f5;
+      border: 1px solid #ffe3e3;
+      border-radius: 8px;
+      display: none;
+    }
+    .correction-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .eval-msg {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .history-list {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-good { background: var(--good-bg); color: var(--good); }
+    .badge-bad { background: var(--bad-bg); color: var(--bad); }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>ラタタラ語 AI翻訳（latatalot）</h1>
-      <p class="subtitle">外部API不使用・ブラウザ内で動作する自作ニューラル翻訳モデル</p>
+      <p class="subtitle">入力すると自動で翻訳します・評価データはAIの再学習に活用されます</p>
     </header>
 
     <div class="card">
-      <label for="ja-input">日本語を入力</label>
-      <textarea id="ja-input" placeholder="例：私はりんごを食べた。"></textarea>
+      <label for="ja-input">日本語を入力（自動翻訳）</label>
+      <textarea id="ja-input" placeholder="ここに入力すると自動でラタタラ語に翻訳されます..."></textarea>
 
       <div class="examples">
         <span class="chip" onclick="setExample('私はりんごを食べている。')">私はりんごを食べている。</span>
@@ -161,9 +209,8 @@
         <span class="chip" onclick="setExample('この喜劇は面白い。')">この喜劇は面白い。</span>
       </div>
 
-      <div class="controls">
-        <span id="status" class="status">AIモデルを読み込み中...</span>
-        <button id="translate-btn" disabled>翻訳する</button>
+      <div class="status-bar">
+        <span id="status">AIモデルを読み込み中...</span>
       </div>
     </div>
 
@@ -171,29 +218,75 @@
       <label>ラタタラ語（翻訳結果）</label>
       <div id="la-output" class="result-box">ここに翻訳結果が表示されます</div>
       <div id="nuance-notes" class="notes"></div>
+
+      <!-- 評価UI -->
+      <div id="eval-area" class="eval-area">
+        <div class="eval-row">
+          <span class="eval-label">この翻訳は適切ですか？</span>
+          <button id="btn-good" class="btn-eval btn-good">👍 適切</button>
+          <button id="btn-bad" class="btn-eval btn-bad">👎 誤訳・修正する</button>
+        </div>
+
+        <div id="correction-box" class="correction-box">
+          <label for="correct-input" style="font-size: 0.88rem; margin-bottom: 6px;">正しいラタタラ語（わからなければ空欄のまま記録でもOK）</label>
+          <input type="text" id="correct-input" placeholder="例：sis kingol dahol." />
+          <div class="correction-actions">
+            <button id="btn-send-bad" class="btn-primary">誤訳として記録</button>
+            <button id="btn-cancel-bad" class="btn-sub">キャンセル</button>
+          </div>
+        </div>
+
+        <div id="eval-msg" class="eval-msg"></div>
+      </div>
+    </div>
+
+    <!-- 記録されたフィードバック（CSV出力） -->
+    <div class="card">
+      <div class="history-header">
+        <strong>📝 記録された評価データ（<span id="fb-count">0</span>件）</strong>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-download-csv" class="btn-sub">学習用CSVをダウンロード</button>
+          <button id="btn-clear-fb" class="btn-sub">履歴を消去</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list">
+        <span style="color: var(--muted);">まだ評価はありません。</span>
+      </div>
     </div>
   </div>
 
   <script>
-    // ONNX Runtime Web の設定（GitHub Pagesで安定動作させるためシングルスレッドWASMを使用）
+    // ★スプレッドシートへ自動送信したい場合は、GASのウェブアプリURLをここに貼る（空欄でもローカルCSV出力は動きます）
+    const GAS_URL = "";
+
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 
-    const BOS_ID = 1;
-    const EOS_ID = 2;
-    const UNK_ID = 3;
+    const BOS_ID = 1, EOS_ID = 2, UNK_ID = 3;
+    const STORAGE_KEY = "latatalot_feedback_v1";
 
     let vocab = null;
     let encSession = null;
     let decSession = null;
 
+    // リアルタイム翻訳用の制御変数
+    let debounceTimer = null;
+    let isTranslating = false;
+    let needsRetranslate = false;
+    let isComposing = false;
+    let lastTranslation = null; // { ja, la }
+
     const statusEl = document.getElementById("status");
-    const btnEl = document.getElementById("translate-btn");
     const inputEl = document.getElementById("ja-input");
     const outputEl = document.getElementById("la-output");
     const notesEl = document.getElementById("nuance-notes");
+    const evalArea = document.getElementById("eval-area");
+    const correctionBox = document.getElementById("correction-box");
+    const correctInput = document.getElementById("correct-input");
+    const evalMsg = document.getElementById("eval-msg");
+    const fbCountEl = document.getElementById("fb-count");
+    const historyListEl = document.getElementById("history-list");
 
-    // 複雑な定義の単語に関するニュアンスガイド
     const NUANCE_RULES = [
       { keys: ["飲", "食", "汁"], text: "<b>guf vs king</b>：<code>guf</code>は純粋な液体のみ（氷入りジュースも可）。みそ汁など固形物を含むものは <code>king</code> を使います。" },
       { keys: ["暖", "温", "暑", "高"], text: "<b>belel vs heiz</b>：気温が高い場合は <code>belel</code>、物などが暖かい場合は <code>heiz</code>（気温には不可）。" },
@@ -217,10 +310,11 @@
 
     function setExample(text) {
       inputEl.value = text;
-      if (!btnEl.disabled) runTranslate();
+      triggerTranslate();
     }
 
     async function init() {
+      renderHistory();
       try {
         const res = await fetch("./vocab.json");
         vocab = await res.json();
@@ -229,25 +323,53 @@
           ort.InferenceSession.create("./encoder.onnx", opt),
           ort.InferenceSession.create("./decoder.onnx", opt)
         ]);
-        statusEl.textContent = "✅ 準備完了（ブラウザ内で直接推論します）";
-        btnEl.disabled = false;
+        statusEl.textContent = "✅ 準備完了（入力すると自動で翻訳します）";
+        if (inputEl.value.trim()) triggerTranslate();
       } catch (e) {
         console.error(e);
-        statusEl.textContent = "❌ モデル読み込み失敗（ローカル直開きではなくWebサーバー/GitHub Pages上で開いてください）";
+        statusEl.textContent = "❌ モデル読み込み失敗（GitHub Pages等のWebサーバー上で開いてください）";
       }
     }
 
-    async function runTranslate() {
-      const rawText = inputEl.value.trim();
-      if (!rawText) return;
+    // 入力イベント（日本語変換中は待ち、確定後 0.35秒 で自動実行）
+    inputEl.addEventListener("compositionstart", () => { isComposing = true; });
+    inputEl.addEventListener("compositionend", () => {
+      isComposing = false;
+      scheduleTranslate();
+    });
+    inputEl.addEventListener("input", () => {
+      if (!isComposing) scheduleTranslate();
+    });
 
+    function scheduleTranslate() {
+      if (!encSession || !decSession) return;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => { triggerTranslate(); }, 350);
+    }
+
+    async function triggerTranslate() {
+      if (!encSession || !decSession) return;
+      if (isTranslating) {
+        needsRetranslate = true;
+        return;
+      }
+      const rawText = inputEl.value.trim();
       updateNuanceNotes(rawText);
-      btnEl.disabled = true;
+
+      if (!rawText) {
+        outputEl.textContent = "ここに翻訳結果が表示されます";
+        evalArea.style.display = "none";
+        lastTranslation = null;
+        return;
+      }
+
+      isTranslating = true;
       statusEl.textContent = "翻訳中...";
+      evalMsg.textContent = "";
+      correctionBox.style.display = "none";
 
       try {
         const t0 = performance.now();
-        // Pythonと同じく文字単位でID化（最大120文字）
         const chars = Array.from(rawText).slice(0, 120);
         const srcIds = chars.map(ch => (ch in vocab.src_vocab ? vocab.src_vocab[ch] : UNK_ID));
         const srcLen = srcIds.length;
@@ -266,9 +388,7 @@
           const tgtTensor = new ort.Tensor("int64", BigInt64Array.from(ys.map(BigInt)), [1, T]);
           const tgtMaskData = new Uint8Array(T * T);
           for (let r = 0; r < T; r++) {
-            for (let c = 0; c <= r; c++) {
-              tgtMaskData[r * T + c] = 1;
-            }
+            for (let c = 0; c <= r; c++) tgtMaskData[r * T + c] = 1;
           }
           const tgtMaskTensor = new ort.Tensor("bool", tgtMaskData, [1, 1, T, T]);
 
@@ -281,8 +401,7 @@
 
           const logits = decOut.logits.data;
           const offset = (T - 1) * vocabSize;
-          let bestId = 0;
-          let bestVal = -Infinity;
+          let bestId = 0, bestVal = -Infinity;
           for (let v = 0; v < vocabSize; v++) {
             if (logits[offset + v] > bestVal) {
               bestVal = logits[offset + v];
@@ -295,17 +414,144 @@
 
         const translated = ys.slice(1).map(id => vocab.tgt_itos[String(id)] ?? "").join("");
         outputEl.textContent = translated || "(出力が空でした)";
+        lastTranslation = { ja: rawText, la: translated };
+        evalArea.style.display = "block";
+
         const ms = Math.round(performance.now() - t0);
         statusEl.textContent = `✅ 翻訳完了（${ms} ms）`;
       } catch (e) {
         console.error(e);
         statusEl.textContent = "❌ 翻訳中にエラーが発生しました";
       } finally {
-        btnEl.disabled = false;
+        isTranslating = false;
+        if (needsRetranslate) {
+          needsRetranslate = false;
+          triggerTranslate();
+        }
       }
     }
 
-    btnEl.addEventListener("click", runTranslate);
+    // 評価データの保存・送信
+    function loadFeedback() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    async function saveFeedback(rating, correctedLa = "") {
+      if (!lastTranslation) return;
+      const item = {
+        timestamp: new Date().toLocaleString("ja-JP"),
+        ja: lastTranslation.ja,
+        ai_la: lastTranslation.la,
+        rating: rating, // "good" or "bad"
+        corrected_la: correctedLa.trim()
+      };
+
+      // 1. ブラウザに記録
+      const list = loadFeedback();
+      list.unshift(item);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderHistory();
+
+      // 2. GAS_URL が設定されていればスプレッドシートへ自動送信
+      if (GAS_URL) {
+        try {
+          await fetch(GAS_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify(item)
+          });
+          evalMsg.textContent = rating === "good"
+            ? "✅「適切」としてスプレッドシートに記録しました！"
+            : "✅「誤訳/修正案」としてスプレッドシートに記録しました！";
+        } catch (e) {
+          evalMsg.textContent = "⚠️ ブラウザには保存しましたが、スプレッドシート送信に失敗しました。";
+        }
+      } else {
+        evalMsg.textContent = rating === "good"
+          ? "✅「適切」として記録しました（下のCSVボタンから取り出せます）"
+          : "✅ 誤訳データを記録しました（下のCSVボタンから取り出せます）";
+      }
+      evalMsg.style.color = rating === "good" ? "var(--good)" : "var(--bad)";
+    }
+
+    function renderHistory() {
+      const list = loadFeedback();
+      fbCountEl.textContent = list.length;
+      if (list.length === 0) {
+        historyListEl.innerHTML = '<span style="color: var(--muted);">まだ評価はありません。</span>';
+        return;
+      }
+      historyListEl.innerHTML = "";
+      list.slice(0, 30).forEach(item => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        const badge = document.createElement("span");
+        badge.className = `badge ${item.rating === "good" ? "badge-good" : "badge-bad"}`;
+        badge.textContent = item.rating === "good" ? "👍 適切" : "👎 誤訳";
+
+        const text = document.createElement("span");
+        const corr = item.corrected_la ? ` → 修正: ${item.corrected_la}` : "";
+        text.textContent = `${item.ja} ｜ AI: ${item.ai_la}${corr}`;
+
+        div.appendChild(badge);
+        div.appendChild(text);
+        historyListEl.appendChild(div);
+      });
+    }
+
+    document.getElementById("btn-good").addEventListener("click", () => {
+      correctionBox.style.display = "none";
+      saveFeedback("good");
+    });
+
+    document.getElementById("btn-bad").addEventListener("click", () => {
+      correctInput.value = lastTranslation ? lastTranslation.la : "";
+      correctionBox.style.display = "block";
+      correctInput.focus();
+    });
+
+    document.getElementById("btn-cancel-bad").addEventListener("click", () => {
+      correctionBox.style.display = "none";
+    });
+
+    document.getElementById("btn-send-bad").addEventListener("click", () => {
+      saveFeedback("bad", correctInput.value);
+      correctionBox.style.display = "none";
+    });
+
+    // そのまま学習に使える形式でCSVダウンロード
+    document.getElementById("btn-download-csv").addEventListener("click", () => {
+      const list = loadFeedback();
+      // 学習に使える行（「適切」 または 「修正訳が入力された誤訳」）を抽出
+      const usable = list.filter(x => x.rating === "good" || x.corrected_la);
+      if (usable.length === 0) {
+        alert("学習に使えるデータ（👍適切、または修正訳のある👎データ）がまだありません。");
+        return;
+      }
+      const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+      const lines = ["ja,la"];
+      usable.forEach(x => {
+        const la = x.rating === "good" ? x.ai_la : x.corrected_la;
+        lines.push(`${esc(x.ja)},${esc(la)}`);
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "feedback_for_training.csv";
+      a.click();
+    });
+
+    document.getElementById("btn-clear-fb").addEventListener("click", () => {
+      if (confirm("ブラウザに保存された評価履歴を消去しますか？")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderHistory();
+      }
+    });
+
     init();
   </script>
 </body>
