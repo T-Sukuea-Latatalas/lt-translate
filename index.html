@@ -63,6 +63,14 @@
       margin-top: 10px;
       font-size: 0.85rem;
       color: var(--muted);
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .unk-warn {
+      color: #b45309;
+      font-size: 0.84rem;
+      margin-top: 6px;
+      display: none;
     }
     .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .chip {
@@ -95,20 +103,13 @@
       display: none;
     }
     .notes ul { margin: 6px 0 0; padding-left: 18px; }
-
-    /* 評価エリア */
     .eval-area {
       margin-top: 16px;
       padding-top: 14px;
       border-top: 1px dashed var(--border);
       display: none;
     }
-    .eval-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .eval-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .eval-label { font-size: 0.9rem; color: var(--muted); margin-right: 4px; }
     .btn-eval {
       border: 1px solid var(--border);
@@ -151,42 +152,12 @@
       border-radius: 8px;
       display: none;
     }
-    .correction-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      align-items: center;
-    }
-    .eval-msg {
-      margin-top: 8px;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .history-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .history-list {
-      margin-top: 12px;
-      font-size: 0.85rem;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-    .history-item {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-right: 6px;
-    }
+    .correction-actions { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .eval-msg { margin-top: 8px; font-size: 0.88rem; font-weight: 600; }
+    .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .history-list { margin-top: 12px; font-size: 0.85rem; max-height: 220px; overflow-y: auto; }
+    .history-item { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-right: 6px; }
     .badge-good { background: var(--good-bg); color: var(--good); }
     .badge-bad { background: var(--bad-bg); color: var(--bad); }
   </style>
@@ -201,6 +172,7 @@
     <div class="card">
       <label for="ja-input">日本語を入力（自動翻訳）</label>
       <textarea id="ja-input" placeholder="ここに入力すると自動でラタタラ語に翻訳されます..."></textarea>
+      <div id="unk-warn" class="unk-warn"></div>
 
       <div class="examples">
         <span class="chip" onclick="setExample('私はりんごを食べている。')">私はりんごを食べている。</span>
@@ -219,7 +191,6 @@
       <div id="la-output" class="result-box">ここに翻訳結果が表示されます</div>
       <div id="nuance-notes" class="notes"></div>
 
-      <!-- 評価UI -->
       <div id="eval-area" class="eval-area">
         <div class="eval-row">
           <span class="eval-label">この翻訳は適切ですか？</span>
@@ -240,7 +211,6 @@
       </div>
     </div>
 
-    <!-- 記録されたフィードバック（CSV出力） -->
     <div class="card">
       <div class="history-header">
         <strong>📝 記録された評価データ（<span id="fb-count">0</span>件）</strong>
@@ -256,27 +226,27 @@
   </div>
 
   <script>
-    // ★スプレッドシートへ自動送信したい場合は、GASのウェブアプリURLをここに貼る（空欄でもローカルCSV出力は動きます）
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbw5kotwfjCOTiM5f8j7PKU1yh_u_gCMy3jr_LHD9AryI9BUjoHI0tahJmvWts8pXHBO/exec";
+    // ★スプレッドシートへ自動送信したい場合は、GASのウェブアプリURLをここに貼る
+    const GAS_URL = "";
 
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 
-    const BOS_ID = 1, EOS_ID = 2, UNK_ID = 3;
+    const PAD_ID = 0, BOS_ID = 1, EOS_ID = 2, UNK_ID = 3;
     const STORAGE_KEY = "latatalot_feedback_v1";
 
     let vocab = null;
     let encSession = null;
     let decSession = null;
 
-    // リアルタイム翻訳用の制御変数
     let debounceTimer = null;
     let isTranslating = false;
     let needsRetranslate = false;
     let isComposing = false;
-    let lastTranslation = null; // { ja, la }
+    let lastTranslation = null;
 
     const statusEl = document.getElementById("status");
+    const unkWarnEl = document.getElementById("unk-warn");
     const inputEl = document.getElementById("ja-input");
     const outputEl = document.getElementById("la-output");
     const notesEl = document.getElementById("nuance-notes");
@@ -316,12 +286,14 @@
     async function init() {
       renderHistory();
       try {
-        const res = await fetch("./vocab.json");
+        // キャッシュによる古いモデルとのズレを防止
+        const bust = "?v=" + Date.now();
+        const res = await fetch("./vocab.json" + bust);
         vocab = await res.json();
         const opt = { executionProviders: ["wasm"] };
         [encSession, decSession] = await Promise.all([
-          ort.InferenceSession.create("./encoder.onnx", opt),
-          ort.InferenceSession.create("./decoder.onnx", opt)
+          ort.InferenceSession.create("./encoder.onnx" + bust, opt),
+          ort.InferenceSession.create("./decoder.onnx" + bust, opt)
         ]);
         statusEl.textContent = "✅ 準備完了（入力すると自動で翻訳します）";
         if (inputEl.value.trim()) triggerTranslate();
@@ -331,7 +303,6 @@
       }
     }
 
-    // 入力イベント（日本語変換中は待ち、確定後 0.35秒 で自動実行）
     inputEl.addEventListener("compositionstart", () => { isComposing = true; });
     inputEl.addEventListener("compositionend", () => {
       isComposing = false;
@@ -358,6 +329,7 @@
 
       if (!rawText) {
         outputEl.textContent = "ここに翻訳結果が表示されます";
+        unkWarnEl.style.display = "none";
         evalArea.style.display = "none";
         lastTranslation = null;
         return;
@@ -371,11 +343,20 @@
       try {
         const t0 = performance.now();
         const chars = Array.from(rawText).slice(0, 120);
+        const unknownChars = [...new Set(chars.filter(ch => !(ch in vocab.src_vocab)))];
+        if (unknownChars.length > 0) {
+          unkWarnEl.textContent = `⚠️ AIが未学習の文字が含まれています:「${unknownChars.join("」「")}」`;
+          unkWarnEl.style.display = "block";
+        } else {
+          unkWarnEl.style.display = "none";
+        }
+
         const srcIds = chars.map(ch => (ch in vocab.src_vocab ? vocab.src_vocab[ch] : UNK_ID));
         const srcLen = srcIds.length;
 
         const srcTensor = new ort.Tensor("int64", BigInt64Array.from(srcIds.map(BigInt)), [1, srcLen]);
-        const srcMaskTensor = new ort.Tensor("bool", new Uint8Array(srcLen).fill(1), [1, 1, 1, srcLen]);
+        // float32マスク（有効位置はすべて 0.0）
+        const srcMaskTensor = new ort.Tensor("float32", new Float32Array(srcLen), [1, 1, 1, srcLen]);
 
         const encOut = await encSession.run({ src: srcTensor, src_mask: srcMaskTensor });
         const memoryTensor = encOut.memory;
@@ -386,11 +367,13 @@
         for (let step = 0; step < 80; step++) {
           const T = ys.length;
           const tgtTensor = new ort.Tensor("int64", BigInt64Array.from(ys.map(BigInt)), [1, T]);
-          const tgtMaskData = new Uint8Array(T * T);
+          const tgtMaskData = new Float32Array(T * T);
           for (let r = 0; r < T; r++) {
-            for (let c = 0; c <= r; c++) tgtMaskData[r * T + c] = 1;
+            for (let c = r + 1; c < T; c++) {
+              tgtMaskData[r * T + c] = -1e9; // 未来の位置だけ -1e9
+            }
           }
-          const tgtMaskTensor = new ort.Tensor("bool", tgtMaskData, [1, 1, T, T]);
+          const tgtMaskTensor = new ort.Tensor("float32", tgtMaskData, [1, 1, T, T]);
 
           const decOut = await decSession.run({
             tgt: tgtTensor,
@@ -401,8 +384,10 @@
 
           const logits = decOut.logits.data;
           const offset = (T - 1) * vocabSize;
-          let bestId = 0, bestVal = -Infinity;
+          let bestId = EOS_ID, bestVal = -Infinity;
           for (let v = 0; v < vocabSize; v++) {
+            // 特殊トークン(<pad>, <bos>, <unk>)を直接出力しないよう保護
+            if (v === PAD_ID || v === BOS_ID || v === UNK_ID) continue;
             if (logits[offset + v] > bestVal) {
               bestVal = logits[offset + v];
               bestId = v;
@@ -421,7 +406,7 @@
         statusEl.textContent = `✅ 翻訳完了（${ms} ms）`;
       } catch (e) {
         console.error(e);
-        statusEl.textContent = "❌ 翻訳中にエラーが発生しました";
+        statusEl.textContent = "❌ 翻訳中にエラーが発生しました（モデルとindex.htmlのバージョンを確認してください）";
       } finally {
         isTranslating = false;
         if (needsRetranslate) {
@@ -431,13 +416,9 @@
       }
     }
 
-    // 評価データの保存・送信
     function loadFeedback() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
     }
 
     async function saveFeedback(rating, correctedLa = "") {
@@ -446,24 +427,18 @@
         timestamp: new Date().toLocaleString("ja-JP"),
         ja: lastTranslation.ja,
         ai_la: lastTranslation.la,
-        rating: rating, // "good" or "bad"
+        rating: rating,
         corrected_la: correctedLa.trim()
       };
 
-      // 1. ブラウザに記録
       const list = loadFeedback();
       list.unshift(item);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       renderHistory();
 
-      // 2. GAS_URL が設定されていればスプレッドシートへ自動送信
       if (GAS_URL) {
         try {
-          await fetch(GAS_URL, {
-            method: "POST",
-            mode: "no-cors",
-            body: JSON.stringify(item)
-          });
+          await fetch(GAS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(item) });
           evalMsg.textContent = rating === "good"
             ? "✅「適切」としてスプレッドシートに記録しました！"
             : "✅「誤訳/修正案」としてスプレッドシートに記録しました！";
@@ -523,10 +498,8 @@
       correctionBox.style.display = "none";
     });
 
-    // そのまま学習に使える形式でCSVダウンロード
     document.getElementById("btn-download-csv").addEventListener("click", () => {
       const list = loadFeedback();
-      // 学習に使える行（「適切」 または 「修正訳が入力された誤訳」）を抽出
       const usable = list.filter(x => x.rating === "good" || x.corrected_la);
       if (usable.length === 0) {
         alert("学習に使えるデータ（👍適切、または修正訳のある👎データ）がまだありません。");
